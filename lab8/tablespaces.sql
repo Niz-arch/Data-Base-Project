@@ -9,6 +9,9 @@ SELECT FILE_NAME
 FROM information_schema.FILES 
 WHERE FILE_NAME LIKE '%rlms_perf%';
 
+SELECT NAME, ROUND(FILE_SIZE / 1048576) AS sizeMB
+FROM information_schema.INNODB_TABLESPACES
+WHERE NAME = 'rlms_perf/reservation';
 
 
 -- Archived tablespace creation
@@ -34,3 +37,6 @@ FROM Reservation WHERE plannedStart < '2025-04-01';
 SELECT NAME , SPACE_TYPE
 FROM information_schema . INNODB_TABLESPACES
 WHERE NAME = 'rlms_arch';
+
+-- Fails: partitioned tables cannot be assigned to a shared general tablespace
+-- ALTER TABLE ReservationP TABLESPACE rlms_arch;
