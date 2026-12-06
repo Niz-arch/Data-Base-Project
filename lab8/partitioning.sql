@@ -1,24 +1,22 @@
 -- RLMS Performance Lab - Part 4: Horizontal Partitioning (Tasks 15-18)
 USE rlms_perf;
-SET time_zone = '+00:00';
-SET SESSION information_schema_stats_expiry = 0;
 
 -- Task 15: Partitioning Reservation into ReservationP
 
--- Attempt (a): ERROR 1503 (HY000): A PRIMARY KEY must include all columns in the table's partitioning function (prefixed columns are not considered).
+-- Attempt (a): Fails (ERROR 1503) - PRIMARY KEY must include plannedStart
 
 /*CREATE TABLE ReservationP (
     resId INT NOT NULL,
-    submissionTS TIMESTAMP NOT NULL,
     plannedStart DATETIME NOT NULL,
-    plannedEnd TIMESTAMP NOT NULL,
-    purpose VARCHAR(255) NOT NULL,
-    status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+    plannedEnd DATETIME NOT NULL,
+    actualStart DATETIME NULL,
+    actualEnd DATETIME NULL,
+    status VARCHAR(32) NOT NULL,
     madeByPid INT NOT NULL,
-    projectCode VARCHAR(50) NOT NULL,
-    approverPid INT,
+    approverPid INT NULL,
+    projectCode VARCHAR(32) NOT NULL,
     PRIMARY KEY (resId)
-) ENGINE=InnoDB
+)
 PARTITION BY RANGE COLUMNS(plannedStart) (
     PARTITION p2025q1 VALUES LESS THAN ('2025-04-01'),
     PARTITION p2025q2 VALUES LESS THAN ('2025-07-01'),
@@ -32,24 +30,24 @@ PARTITION BY RANGE COLUMNS(plannedStart) (
 );
 */
 
--- Attempt (b): ERROR 1506 (HY000): Foreign keys are not yet supported in conjunction with partitioning
+-- Attempt (b): Fails (ERROR 1506) - Foreign keys not supported on partitioned tables
 
 /*
 CREATE TABLE ReservationP (
     resId INT NOT NULL,
-    submissionTS TIMESTAMP NOT NULL,
     plannedStart DATETIME NOT NULL,
-    plannedEnd TIMESTAMP NOT NULL,
-    purpose VARCHAR(255) NOT NULL,
-    status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+    plannedEnd DATETIME NOT NULL,
+    actualStart DATETIME NULL,
+    actualEnd DATETIME NULL,
+    status VARCHAR(32) NOT NULL,
     madeByPid INT NOT NULL,
-    projectCode VARCHAR(50) NOT NULL,
-    approverPid INT,
+    approverPid INT NULL,
+    projectCode VARCHAR(32) NOT NULL,
     PRIMARY KEY (resId, plannedStart),
     FOREIGN KEY (madeByPid) REFERENCES Person(pid),
-    FOREIGN KEY (projectCode) REFERENCES ResearchProject(code),
-    FOREIGN KEY (approverPid) REFERENCES Person(pid) ON DELETE SET NULL
-) ENGINE=InnoDB
+    FOREIGN KEY (approverPid) REFERENCES Person(pid) ON DELETE SET NULL,
+    FOREIGN KEY (projectCode) REFERENCES ResearchProject(projectCode)
+)
 PARTITION BY RANGE COLUMNS(plannedStart) (
     PARTITION p2025q1 VALUES LESS THAN ('2025-04-01'),
     PARTITION p2025q2 VALUES LESS THAN ('2025-07-01'),
@@ -66,18 +64,19 @@ PARTITION BY RANGE COLUMNS(plannedStart) (
 -- Attempt (c): Succeeds - composite Primary key (resId, plannedStart), no foreign keys
 DROP TABLE IF EXISTS ReservationP;
 
+
 CREATE TABLE ReservationP (
     resId INT NOT NULL,
-    submissionTS TIMESTAMP NOT NULL,
     plannedStart DATETIME NOT NULL,
-    plannedEnd TIMESTAMP NOT NULL,
-    purpose VARCHAR(255) NOT NULL,
-    status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+    plannedEnd DATETIME NOT NULL,
+    actualStart DATETIME NULL,
+    actualEnd DATETIME NULL,
+    status VARCHAR(32) NOT NULL,
     madeByPid INT NOT NULL,
-    projectCode VARCHAR(50) NOT NULL,
-    approverPid INT,
+    approverPid INT NULL,
+    projectCode VARCHAR(32) NOT NULL,
     PRIMARY KEY (resId, plannedStart)
-) ENGINE=InnoDB
+)
 PARTITION BY RANGE COLUMNS(plannedStart) (
     PARTITION p2025q1 VALUES LESS THAN ('2025-04-01'),
     PARTITION p2025q2 VALUES LESS THAN ('2025-07-01'),
@@ -94,16 +93,24 @@ PARTITION BY RANGE COLUMNS(plannedStart) (
 INSERT INTO ReservationP
 SELECT * FROM Reservation;
 
+
+
+
+
+
 -- Task 16: Partition Pruning & Query Performance
 
 -- Query 1a: Unpartitioned baseline (full scan)
 
+
+FROM Reservation IGNORE INDEX(ix_cover);
+
 EXPLAIN SELECT COUNT(*)
-FROM Reservation IGNORE INDEX (ix_cover)
+FROM Reservation
 WHERE plannedStart >= '2026-07-01' AND plannedStart < '2026-10-01';
 
 SELECT COUNT(*)
-FROM Reservation IGNORE INDEX (ix_cover)
+FROM Reservation
 WHERE plannedStart >= '2026-07-01' AND plannedStart < '2026-10-01';
 
 -- Query 1b: Single-quarter pruning (p2026q3)
@@ -115,7 +122,16 @@ SELECT COUNT(*)
 FROM ReservationP
 WHERE plannedStart >= '2026-07-01' AND plannedStart < '2026-10-01';
 
--- Query 2: Non-prunable function on plannedStart (scans all 9 partitions)
+-- Query 2: Multi-quarter pruning (p2026q2, p2026q3)
+EXPLAIN SELECT COUNT(*)
+FROM ReservationP
+WHERE plannedStart >= '2026-04-01' AND plannedStart < '2026-10-01';
+
+SELECT COUNT(*)
+FROM ReservationP
+WHERE plannedStart >= '2026-04-01' AND plannedStart < '2026-10-01';
+
+-- Query 3: Non-prunable function on plannedStart (scans all 9 partitions)
 EXPLAIN SELECT COUNT(*)
 FROM ReservationP
 WHERE MONTH(plannedStart) = 9;
@@ -123,6 +139,7 @@ WHERE MONTH(plannedStart) = 9;
 SELECT COUNT(*)
 FROM ReservationP
 WHERE MONTH(plannedStart) = 9;
+
 
 -- Task 17: Partition Statistics & ANALYZE TABLE
 
@@ -143,6 +160,7 @@ FROM information_schema.PARTITIONS
 WHERE TABLE_SCHEMA = 'rlms_perf'
   AND TABLE_NAME = 'ReservationP';
 
+
 -- Task 18: Archival - DELETE vs. DROP PARTITION
 
 -- (a) Row-by-row deletion and restoration for Q1 2025
@@ -153,6 +171,6 @@ INSERT INTO ReservationP
 SELECT * FROM Reservation
 WHERE plannedStart < '2025-04-01';
 
--- (b) Drop the partition and its tablespace
+-- (b) Instant metadata-level partition drop
 ALTER TABLE ReservationP
 DROP PARTITION p2025q1;
