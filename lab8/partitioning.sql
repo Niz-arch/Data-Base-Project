@@ -7,10 +7,10 @@ USE rlms_perf;
 
 /*CREATE TABLE ReservationP (
     resId INT NOT NULL,
+    submissionTS TIMESTAMP NOT NULL,
     plannedStart DATETIME NOT NULL,
     plannedEnd DATETIME NOT NULL,
-    actualStart DATETIME NULL,
-    actualEnd DATETIME NULL,
+    purpose VARCHAR(255) NOT NULL,
     status VARCHAR(32) NOT NULL,
     madeByPid INT NOT NULL,
     approverPid INT NULL,
@@ -35,10 +35,10 @@ PARTITION BY RANGE COLUMNS(plannedStart) (
 /*
 CREATE TABLE ReservationP (
     resId INT NOT NULL,
+    submissionTS TIMESTAMP NOT NULL,
     plannedStart DATETIME NOT NULL,
     plannedEnd DATETIME NOT NULL,
-    actualStart DATETIME NULL,
-    actualEnd DATETIME NULL,
+    purpose VARCHAR(255) NOT NULL,
     status VARCHAR(32) NOT NULL,
     madeByPid INT NOT NULL,
     approverPid INT NULL,
@@ -67,10 +67,10 @@ DROP TABLE IF EXISTS ReservationP;
 
 CREATE TABLE ReservationP (
     resId INT NOT NULL,
+    submissionTS TIMESTAMP NOT NULL,
     plannedStart DATETIME NOT NULL,
-    plannedEnd DATETIME NOT NULL,
-    actualStart DATETIME NULL,
-    actualEnd DATETIME NULL,
+    plannedEnd TIMESTAMP NOT NULL,
+    purpose VARCHAR(255) NOT NULL,
     status VARCHAR(32) NOT NULL,
     madeByPid INT NOT NULL,
     approverPid INT NULL,
@@ -102,15 +102,12 @@ SELECT * FROM Reservation;
 
 -- Query 1a: Unpartitioned baseline (full scan)
 
-
-FROM Reservation IGNORE INDEX(ix_cover);
-
 EXPLAIN SELECT COUNT(*)
-FROM Reservation
+FROM Reservation IGNORE INDEX(ix_cover);
 WHERE plannedStart >= '2026-07-01' AND plannedStart < '2026-10-01';
 
 SELECT COUNT(*)
-FROM Reservation
+FROM Reservation IGNORE INDEX(ix_cover);
 WHERE plannedStart >= '2026-07-01' AND plannedStart < '2026-10-01';
 
 -- Query 1b: Single-quarter pruning (p2026q3)
