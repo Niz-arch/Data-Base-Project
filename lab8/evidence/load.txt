@@ -1,0 +1,1529 @@
+
+=== Task 1 schema and automatic indexes ===
+--------------
+SELECT VERSION()
+--------------
+
++-----------+
+| VERSION() |
++-----------+
+| 8.0.46    |
++-----------+
+1 row in set (0.00 sec)
+
+--------------
+DROP DATABASE IF EXISTS rlms_perf
+--------------
+
+Query OK, 0 rows affected, 1 warning (0.00 sec)
+
+--------------
+CREATE DATABASE rlms_perf
+--------------
+
+Query OK, 1 row affected (0.00 sec)
+
+--------------
+CREATE TABLE Person (
+    pid INT PRIMARY KEY,
+    firstName VARCHAR(100) NOT NULL,
+    lastName VARCHAR(100) NOT NULL,
+    email VARCHAR(150) NOT NULL UNIQUE,  
+    affiliation VARCHAR(150) NOT NULL,
+    startDate DATE NOT NULL,
+    endDate DATE
+)
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+CREATE TABLE Student (
+    pid INT PRIMARY KEY,
+    program VARCHAR(20) NOT NULL,
+    FOREIGN KEY (pid) REFERENCES Person(pid) ON DELETE CASCADE
+)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE Employee (
+    pid INT PRIMARY KEY,
+    phone VARCHAR(30) NOT NULL,
+    office VARCHAR(100) NOT NULL,
+    position VARCHAR(100) NOT NULL,
+    supervisorPid INT,
+    FOREIGN KEY (pid) REFERENCES Person(pid) ON DELETE CASCADE,
+    FOREIGN KEY (supervisorPid) REFERENCES Employee(pid) ON DELETE SET NULL
+)
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+CREATE TABLE Academic (
+    pid INT PRIMARY KEY,
+    FOREIGN KEY (pid) REFERENCES Employee(pid) ON DELETE CASCADE
+)
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+CREATE TABLE Administrative (
+    pid INT PRIMARY KEY,
+    FOREIGN KEY (pid) REFERENCES Employee(pid) ON DELETE CASCADE
+)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE Technical (
+    pid INT PRIMARY KEY,
+    FOREIGN KEY (pid) REFERENCES Employee(pid) ON DELETE CASCADE
+)
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+CREATE TABLE Faculty (
+    pid INT PRIMARY KEY,
+    FOREIGN KEY (pid) REFERENCES Academic(pid) ON DELETE CASCADE
+)
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+CREATE TABLE Advises (
+    academicPid INT NOT NULL,
+    studentPid INT NOT NULL,
+    PRIMARY KEY (academicPid, studentPid),
+    FOREIGN KEY (academicPid) REFERENCES Academic(pid),
+    FOREIGN KEY (studentPid) REFERENCES Student(pid) ON DELETE CASCADE
+)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE Laboratory (
+    labId INT PRIMARY KEY,
+    name VARCHAR(150) NOT NULL,
+    building VARCHAR(100) NOT NULL,
+    roomNumber VARCHAR(50) NOT NULL,
+    discipline VARCHAR(150) NOT NULL,
+    supervisorPid INT NOT NULL,
+    FOREIGN KEY (supervisorPid) REFERENCES Faculty(pid)
+)
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+CREATE TABLE Attached (
+    pid INT NOT NULL,
+    labId INT NOT NULL,
+    PRIMARY KEY (pid, labId),
+    FOREIGN KEY (pid) REFERENCES Person(pid) ON DELETE CASCADE,
+    FOREIGN KEY (labId) REFERENCES Laboratory(labId) ON DELETE CASCADE
+)
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+CREATE TABLE ResearchProject (
+    code VARCHAR(50) PRIMARY KEY,
+    title VARCHAR(200) NOT NULL,
+    startDate DATE NOT NULL,
+    endDate DATE NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'Proposed'
+)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE Participates (
+    pid INT NOT NULL,
+    projectCode VARCHAR(50) NOT NULL,
+    role VARCHAR(30) NOT NULL,
+    PRIMARY KEY (pid, projectCode),
+    FOREIGN KEY (pid) REFERENCES Person(pid),
+    FOREIGN KEY (projectCode) REFERENCES ResearchProject(code) ON DELETE CASCADE
+)
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+CREATE TABLE Budget (
+    budgetLine VARCHAR(50) PRIMARY KEY,
+    amountGranted DECIMAL(12,2) NOT NULL,
+    amountDisbursed DECIMAL(12,2) NOT NULL DEFAULT 0,
+    startDate DATE NOT NULL,
+    endDate DATE NOT NULL,
+    managerPid INT NOT NULL,
+    FOREIGN KEY (managerPid) REFERENCES Academic(pid)
+)
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+CREATE TABLE FundsPrj (
+    budgetLine VARCHAR(50) NOT NULL,
+    projectCode VARCHAR(50) NOT NULL,
+    PRIMARY KEY (budgetLine, projectCode),
+    FOREIGN KEY (budgetLine) REFERENCES Budget(budgetLine),
+    FOREIGN KEY (projectCode) REFERENCES ResearchProject(code) ON DELETE CASCADE
+)
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+CREATE TABLE FundsLab (
+    budgetLine VARCHAR(50) NOT NULL,
+    labId INT NOT NULL,
+    PRIMARY KEY (budgetLine, labId),
+    FOREIGN KEY (budgetLine) REFERENCES Budget(budgetLine),
+    FOREIGN KEY (labId) REFERENCES Laboratory(labId) ON DELETE CASCADE
+)
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+CREATE TABLE EquipmentModel (
+    modelId INT PRIMARY KEY,
+    commercialName VARCHAR(150) NOT NULL,
+    manufacturer VARCHAR(150) NOT NULL,
+    category VARCHAR(100) NOT NULL,
+    requiredEnvironment VARCHAR(200) NOT NULL,
+    trainingMandatory BOOLEAN NOT NULL
+)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE EquipmentUnit (
+    serialNo VARCHAR(100) PRIMARY KEY,
+    acquisitionDate DATE NOT NULL,
+    purchaseCost DECIMAL(12,2) NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'InService',
+    portable BOOLEAN NOT NULL,
+    modelId INT NOT NULL,
+    labId INT NOT NULL,
+    FOREIGN KEY (modelId) REFERENCES EquipmentModel(modelId),
+    FOREIGN KEY (labId) REFERENCES Laboratory(labId)
+)
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+CREATE TABLE Certification (
+    code VARCHAR(50) PRIMARY KEY,
+    title VARCHAR(150) NOT NULL,
+    issuingAuthority VARCHAR(150) NOT NULL,
+    validityPeriod INT NOT NULL,
+    safetyLevel VARCHAR(100) NOT NULL
+)
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+CREATE TABLE Requires (
+    modelId INT NOT NULL,
+    certCode VARCHAR(50) NOT NULL,
+    PRIMARY KEY (modelId, certCode),
+    FOREIGN KEY (modelId) REFERENCES EquipmentModel(modelId) ON DELETE CASCADE,
+    FOREIGN KEY (certCode) REFERENCES Certification(code)
+)
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+CREATE TABLE Holds (
+    pid INT NOT NULL,
+    certCode VARCHAR(50) NOT NULL,
+    issueDate DATE NOT NULL,
+    expirationDate DATE NOT NULL,
+    grade VARCHAR(50),
+    PRIMARY KEY (pid, certCode),
+    FOREIGN KEY (pid) REFERENCES Person(pid) ON DELETE CASCADE,
+    FOREIGN KEY (certCode) REFERENCES Certification(code)
+)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE Reservation (
+    resId INT PRIMARY KEY,
+    submissionTS TIMESTAMP NOT NULL,
+    plannedStart TIMESTAMP NOT NULL,
+    plannedEnd TIMESTAMP NOT NULL,
+    purpose VARCHAR(255) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+    madeByPid INT NOT NULL,
+    projectCode VARCHAR(50) NOT NULL,
+    approverPid INT,
+    FOREIGN KEY (madeByPid) REFERENCES Person(pid),
+    FOREIGN KEY (projectCode) REFERENCES ResearchProject(code),
+    FOREIGN KEY (approverPid) REFERENCES Person(pid) ON DELETE SET NULL
+)
+--------------
+
+Query OK, 0 rows affected (0.02 sec)
+
+--------------
+CREATE TABLE Reserves (
+    resId INT NOT NULL,
+    serialNo VARCHAR(100) NOT NULL,
+    PRIMARY KEY (resId, serialNo),
+    FOREIGN KEY (resId) REFERENCES Reservation(resId) ON DELETE CASCADE,
+    FOREIGN KEY (serialNo) REFERENCES EquipmentUnit(serialNo)
+)
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+CREATE TABLE Maintenance (
+    serialNo VARCHAR(100) NOT NULL,
+    startTS TIMESTAMP NOT NULL,
+    endTS TIMESTAMP NOT NULL,
+    type VARCHAR(20) NOT NULL,
+    description VARCHAR(255) NOT NULL,
+    cost DECIMAL(12,2) NOT NULL,
+    outcome VARCHAR(30) NOT NULL,
+    technicalPid INT NOT NULL,
+    PRIMARY KEY (serialNo, startTS),
+    FOREIGN KEY (serialNo) REFERENCES EquipmentUnit(serialNo) ON DELETE CASCADE,
+    FOREIGN KEY (technicalPid) REFERENCES Technical(pid)
+)
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+CREATE TABLE CalibrationRecord (
+    serialNo VARCHAR(100) NOT NULL,
+    calibDate DATE NOT NULL,
+    calibrationType VARCHAR(100) NOT NULL,
+    result VARCHAR(20) NOT NULL,
+    nextDueDate DATE NOT NULL,
+    remarks VARCHAR(255),
+    PRIMARY KEY (serialNo, calibDate),
+    FOREIGN KEY (serialNo) REFERENCES EquipmentUnit(serialNo) ON DELETE CASCADE
+)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE Consumable (
+    consId INT PRIMARY KEY,
+    name VARCHAR(150) NOT NULL,
+    unitOfMeasure VARCHAR(50) NOT NULL,
+    hazardLevel VARCHAR(100) NOT NULL,
+    reorderThreshold DECIMAL(12,2) NOT NULL
+)
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+CREATE TABLE Supplier (
+    suppId INT PRIMARY KEY,
+    name VARCHAR(150) NOT NULL,
+    contactEmail VARCHAR(150) NOT NULL,
+    phone VARCHAR(30) NOT NULL
+)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE Supplies (
+    suppId INT NOT NULL,
+    consId INT NOT NULL,
+    labId INT NOT NULL,
+    unitPrice DECIMAL(12,2) NOT NULL,
+    PRIMARY KEY (suppId, consId, labId),
+    FOREIGN KEY (suppId) REFERENCES Supplier(suppId),
+    FOREIGN KEY (consId) REFERENCES Consumable(consId),
+    FOREIGN KEY (labId) REFERENCES Laboratory(labId)
+)
+--------------
+
+Query OK, 0 rows affected (0.02 sec)
+
+--------------
+CREATE TABLE Stocks (
+    labId INT NOT NULL,
+    consId INT NOT NULL,
+    quantityOnHand DECIMAL(12,2) NOT NULL,
+    lastRestockDate DATE NOT NULL,
+    storageCondition VARCHAR(150),
+    technicalPid INT NOT NULL,
+    monitoringSince DATE NOT NULL,
+    PRIMARY KEY (labId, consId),
+    FOREIGN KEY (labId) REFERENCES Laboratory(labId),
+    FOREIGN KEY (consId) REFERENCES Consumable(consId),
+    FOREIGN KEY (technicalPid) REFERENCES Technical(pid)
+)
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+CREATE TABLE Consumes (
+    resId INT NOT NULL,
+    labId INT NOT NULL,
+    consId INT NOT NULL,
+    quantityUsed DECIMAL(12,2) NOT NULL,
+    PRIMARY KEY (resId, labId, consId),
+    FOREIGN KEY (resId) REFERENCES Reservation(resId) ON DELETE CASCADE,
+    FOREIGN KEY (labId, consId) REFERENCES Stocks(labId, consId)
+)
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+SHOW INDEXES FROM Reservation
+--------------
+
++-------------+------------+-------------+--------------+-------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+------------+
+| Table       | Non_unique | Key_name    | Seq_in_index | Column_name | Collation | Cardinality | Sub_part | Packed | Null | Index_type | Comment | Index_comment | Visible | Expression |
++-------------+------------+-------------+--------------+-------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+------------+
+| Reservation |          0 | PRIMARY     |            1 | resId       | A         |           0 |     NULL |   NULL |      | BTREE      |         |               | YES     | NULL       |
+| Reservation |          1 | madeByPid   |            1 | madeByPid   | A         |           0 |     NULL |   NULL |      | BTREE      |         |               | YES     | NULL       |
+| Reservation |          1 | projectCode |            1 | projectCode | A         |           0 |     NULL |   NULL |      | BTREE      |         |               | YES     | NULL       |
+| Reservation |          1 | approverPid |            1 | approverPid | A         |           0 |     NULL |   NULL | YES  | BTREE      |         |               | YES     | NULL       |
++-------------+------------+-------------+--------------+-------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+------------+
+4 rows in set (0.01 sec)
+
+Bye
+
+=== Task 2 load run 1 ===
+--------------
+SET foreign_key_checks = 0
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET unique_checks      = 0
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET autocommit         = 0
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Person.csv'            INTO TABLE Person            FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 30000 rows affected (0.37 sec)
+Records: 30000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Student.csv'           INTO TABLE Student           FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 24000 rows affected (0.09 sec)
+Records: 24000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Employee.csv'          INTO TABLE Employee          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 6000 rows affected (0.05 sec)
+Records: 6000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Academic.csv'          INTO TABLE Academic          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 2500 rows affected (0.01 sec)
+Records: 2500  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Administrative.csv'    INTO TABLE Administrative    FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 501 rows affected (0.00 sec)
+Records: 501  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Technical.csv'         INTO TABLE Technical         FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 2999 rows affected (0.01 sec)
+Records: 2999  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Faculty.csv'           INTO TABLE Faculty           FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 1200 rows affected (0.01 sec)
+Records: 1200  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Advises.csv'           INTO TABLE Advises           FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 24000 rows affected (0.18 sec)
+Records: 24000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Laboratory.csv'        INTO TABLE Laboratory        FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 40 rows affected (0.01 sec)
+Records: 40  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Attached.csv'          INTO TABLE Attached          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 13200 rows affected (0.10 sec)
+Records: 13200  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/ResearchProject.csv'   INTO TABLE ResearchProject   FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 2000 rows affected (0.02 sec)
+Records: 2000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Participates.csv'      INTO TABLE Participates      FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 6000 rows affected (0.08 sec)
+Records: 6000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Budget.csv'            INTO TABLE Budget            FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 3000 rows affected (0.03 sec)
+Records: 3000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/FundsPrj.csv'          INTO TABLE FundsPrj          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 3000 rows affected (0.04 sec)
+Records: 3000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/FundsLab.csv'          INTO TABLE FundsLab          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 80 rows affected (0.00 sec)
+Records: 80  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/EquipmentModel.csv'    INTO TABLE EquipmentModel    FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 300 rows affected (0.00 sec)
+Records: 300  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/EquipmentUnit.csv'     INTO TABLE EquipmentUnit     FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 20000 rows affected (0.28 sec)
+Records: 20000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Certification.csv'     INTO TABLE Certification     FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 60 rows affected (0.00 sec)
+Records: 60  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Requires.csv'          INTO TABLE Requires          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 89 rows affected (0.00 sec)
+Records: 89  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Holds.csv'             INTO TABLE Holds             FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 14931 rows affected (0.19 sec)
+Records: 14931  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Reservation.csv'       INTO TABLE Reservation       FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 1200000 rows affected (21.80 sec)
+Records: 1200000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Reserves.csv'          INTO TABLE Reserves          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 1559936 rows affected (14.51 sec)
+Records: 1559936  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Consumable.csv'        INTO TABLE Consumable        FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 500 rows affected (0.01 sec)
+Records: 500  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Supplier.csv'          INTO TABLE Supplier          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 50 rows affected (0.00 sec)
+Records: 50  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Supplies.csv'          INTO TABLE Supplies          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 1499 rows affected (0.02 sec)
+Records: 1499  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Stocks.csv'            INTO TABLE Stocks            FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 2000 rows affected (0.03 sec)
+Records: 2000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Consumes.csv'          INTO TABLE Consumes          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 400000 rows affected (4.19 sec)
+Records: 400000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Maintenance.csv'       INTO TABLE Maintenance       FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 60000 rows affected (0.91 sec)
+Records: 60000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/CalibrationRecord.csv' INTO TABLE CalibrationRecord FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 40000 rows affected (0.26 sec)
+Records: 40000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+COMMIT
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET foreign_key_checks = 1
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET unique_checks      = 1
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET autocommit         = 1
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+ANALYZE TABLE Reservation, Reserves, EquipmentUnit, Consumes
+--------------
+
++-------------------------+---------+----------+----------+
+| Table                   | Op      | Msg_type | Msg_text |
++-------------------------+---------+----------+----------+
+| rlms_perf.Reservation   | analyze | status   | OK       |
+| rlms_perf.Reserves      | analyze | status   | OK       |
+| rlms_perf.EquipmentUnit | analyze | status   | OK       |
+| rlms_perf.Consumes      | analyze | status   | OK       |
++-------------------------+---------+----------+----------+
+4 rows in set (0.04 sec)
+
+--------------
+SELECT COUNT(*) AS orphan_approvers
+FROM Reservation r LEFT JOIN Person p ON p.pid = r.approverPid
+WHERE r.approverPid IS NOT NULL AND p.pid IS NULL
+--------------
+
++------------------+
+| orphan_approvers |
++------------------+
+|                0 |
++------------------+
+1 row in set (0.27 sec)
+
+--------------
+SELECT COUNT(*) AS orphan_supervisors
+FROM Employee e LEFT JOIN Employee s ON s.pid = e.supervisorPid
+WHERE e.supervisorPid IS NOT NULL AND s.pid IS NULL
+--------------
+
++--------------------+
+| orphan_supervisors |
++--------------------+
+|                  0 |
++--------------------+
+1 row in set (0.01 sec)
+
+--------------
+SELECT 'Person'      AS tbl, COUNT(*) FROM Person
+UNION ALL SELECT 'Reservation', COUNT(*) FROM Reservation
+UNION ALL SELECT 'Reserves',    COUNT(*) FROM Reserves
+UNION ALL SELECT 'Consumes',    COUNT(*) FROM Consumes
+UNION ALL SELECT 'Maintenance', COUNT(*) FROM Maintenance
+--------------
+
++-------------+----------+
+| tbl         | COUNT(*) |
++-------------+----------+
+| Person      |    30000 |
+| Reservation |  1200000 |
+| Reserves    |  1559936 |
+| Consumes    |   400000 |
+| Maintenance |    60000 |
++-------------+----------+
+5 rows in set (0.53 sec)
+
+--------------
+SHOW WARNINGS
+--------------
+
+Empty set (0.00 sec)
+
+Bye
+
+=== Task 2 load run 2 ===
+--------------
+SET foreign_key_checks = 0
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET unique_checks      = 0
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET autocommit         = 0
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Person.csv'            INTO TABLE Person            FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 30000 rows affected (0.31 sec)
+Records: 30000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Student.csv'           INTO TABLE Student           FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 24000 rows affected (0.07 sec)
+Records: 24000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Employee.csv'          INTO TABLE Employee          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 6000 rows affected (0.04 sec)
+Records: 6000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Academic.csv'          INTO TABLE Academic          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 2500 rows affected (0.01 sec)
+Records: 2500  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Administrative.csv'    INTO TABLE Administrative    FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 501 rows affected (0.00 sec)
+Records: 501  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Technical.csv'         INTO TABLE Technical         FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 2999 rows affected (0.01 sec)
+Records: 2999  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Faculty.csv'           INTO TABLE Faculty           FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 1200 rows affected (0.01 sec)
+Records: 1200  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Advises.csv'           INTO TABLE Advises           FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 24000 rows affected (0.13 sec)
+Records: 24000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Laboratory.csv'        INTO TABLE Laboratory        FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 40 rows affected (0.00 sec)
+Records: 40  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Attached.csv'          INTO TABLE Attached          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 13200 rows affected (0.07 sec)
+Records: 13200  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/ResearchProject.csv'   INTO TABLE ResearchProject   FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 2000 rows affected (0.01 sec)
+Records: 2000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Participates.csv'      INTO TABLE Participates      FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 6000 rows affected (0.06 sec)
+Records: 6000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Budget.csv'            INTO TABLE Budget            FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 3000 rows affected (0.04 sec)
+Records: 3000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/FundsPrj.csv'          INTO TABLE FundsPrj          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 3000 rows affected (0.03 sec)
+Records: 3000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/FundsLab.csv'          INTO TABLE FundsLab          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 80 rows affected (0.00 sec)
+Records: 80  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/EquipmentModel.csv'    INTO TABLE EquipmentModel    FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 300 rows affected (0.00 sec)
+Records: 300  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/EquipmentUnit.csv'     INTO TABLE EquipmentUnit     FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 20000 rows affected (0.23 sec)
+Records: 20000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Certification.csv'     INTO TABLE Certification     FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 60 rows affected (0.00 sec)
+Records: 60  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Requires.csv'          INTO TABLE Requires          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 89 rows affected (0.00 sec)
+Records: 89  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Holds.csv'             INTO TABLE Holds             FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 14931 rows affected (0.16 sec)
+Records: 14931  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Reservation.csv'       INTO TABLE Reservation       FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 1200000 rows affected (20.60 sec)
+Records: 1200000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Reserves.csv'          INTO TABLE Reserves          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 1559936 rows affected (15.23 sec)
+Records: 1559936  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Consumable.csv'        INTO TABLE Consumable        FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 500 rows affected (0.01 sec)
+Records: 500  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Supplier.csv'          INTO TABLE Supplier          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 50 rows affected (0.00 sec)
+Records: 50  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Supplies.csv'          INTO TABLE Supplies          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 1499 rows affected (0.01 sec)
+Records: 1499  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Stocks.csv'            INTO TABLE Stocks            FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 2000 rows affected (0.04 sec)
+Records: 2000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Consumes.csv'          INTO TABLE Consumes          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 400000 rows affected (4.93 sec)
+Records: 400000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Maintenance.csv'       INTO TABLE Maintenance       FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 60000 rows affected (1.16 sec)
+Records: 60000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/CalibrationRecord.csv' INTO TABLE CalibrationRecord FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 40000 rows affected (0.31 sec)
+Records: 40000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+COMMIT
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET foreign_key_checks = 1
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET unique_checks      = 1
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET autocommit         = 1
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+ANALYZE TABLE Reservation, Reserves, EquipmentUnit, Consumes
+--------------
+
++-------------------------+---------+----------+----------+
+| Table                   | Op      | Msg_type | Msg_text |
++-------------------------+---------+----------+----------+
+| rlms_perf.Reservation   | analyze | status   | OK       |
+| rlms_perf.Reserves      | analyze | status   | OK       |
+| rlms_perf.EquipmentUnit | analyze | status   | OK       |
+| rlms_perf.Consumes      | analyze | status   | OK       |
++-------------------------+---------+----------+----------+
+4 rows in set (0.04 sec)
+
+--------------
+SELECT COUNT(*) AS orphan_approvers
+FROM Reservation r LEFT JOIN Person p ON p.pid = r.approverPid
+WHERE r.approverPid IS NOT NULL AND p.pid IS NULL
+--------------
+
++------------------+
+| orphan_approvers |
++------------------+
+|                0 |
++------------------+
+1 row in set (0.32 sec)
+
+--------------
+SELECT COUNT(*) AS orphan_supervisors
+FROM Employee e LEFT JOIN Employee s ON s.pid = e.supervisorPid
+WHERE e.supervisorPid IS NOT NULL AND s.pid IS NULL
+--------------
+
++--------------------+
+| orphan_supervisors |
++--------------------+
+|                  0 |
++--------------------+
+1 row in set (0.00 sec)
+
+--------------
+SELECT 'Person'      AS tbl, COUNT(*) FROM Person
+UNION ALL SELECT 'Reservation', COUNT(*) FROM Reservation
+UNION ALL SELECT 'Reserves',    COUNT(*) FROM Reserves
+UNION ALL SELECT 'Consumes',    COUNT(*) FROM Consumes
+UNION ALL SELECT 'Maintenance', COUNT(*) FROM Maintenance
+--------------
+
++-------------+----------+
+| tbl         | COUNT(*) |
++-------------+----------+
+| Person      |    30000 |
+| Reservation |  1200000 |
+| Reserves    |  1559936 |
+| Consumes    |   400000 |
+| Maintenance |    60000 |
++-------------+----------+
+5 rows in set (0.62 sec)
+
+--------------
+SHOW WARNINGS
+--------------
+
+Empty set (0.00 sec)
+
+Bye
+
+=== Task 2 load run 3 ===
+--------------
+SET foreign_key_checks = 0
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET unique_checks      = 0
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET autocommit         = 0
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Person.csv'            INTO TABLE Person            FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 30000 rows affected (0.35 sec)
+Records: 30000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Student.csv'           INTO TABLE Student           FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 24000 rows affected (0.09 sec)
+Records: 24000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Employee.csv'          INTO TABLE Employee          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 6000 rows affected (0.05 sec)
+Records: 6000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Academic.csv'          INTO TABLE Academic          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 2500 rows affected (0.01 sec)
+Records: 2500  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Administrative.csv'    INTO TABLE Administrative    FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 501 rows affected (0.00 sec)
+Records: 501  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Technical.csv'         INTO TABLE Technical         FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 2999 rows affected (0.01 sec)
+Records: 2999  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Faculty.csv'           INTO TABLE Faculty           FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 1200 rows affected (0.01 sec)
+Records: 1200  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Advises.csv'           INTO TABLE Advises           FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 24000 rows affected (0.17 sec)
+Records: 24000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Laboratory.csv'        INTO TABLE Laboratory        FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 40 rows affected (0.00 sec)
+Records: 40  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Attached.csv'          INTO TABLE Attached          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 13200 rows affected (0.08 sec)
+Records: 13200  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/ResearchProject.csv'   INTO TABLE ResearchProject   FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 2000 rows affected (0.01 sec)
+Records: 2000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Participates.csv'      INTO TABLE Participates      FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 6000 rows affected (0.07 sec)
+Records: 6000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Budget.csv'            INTO TABLE Budget            FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 3000 rows affected (0.04 sec)
+Records: 3000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/FundsPrj.csv'          INTO TABLE FundsPrj          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 3000 rows affected (0.03 sec)
+Records: 3000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/FundsLab.csv'          INTO TABLE FundsLab          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 80 rows affected (0.00 sec)
+Records: 80  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/EquipmentModel.csv'    INTO TABLE EquipmentModel    FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 300 rows affected (0.00 sec)
+Records: 300  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/EquipmentUnit.csv'     INTO TABLE EquipmentUnit     FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 20000 rows affected (0.29 sec)
+Records: 20000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Certification.csv'     INTO TABLE Certification     FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 60 rows affected (0.00 sec)
+Records: 60  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Requires.csv'          INTO TABLE Requires          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 89 rows affected (0.00 sec)
+Records: 89  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Holds.csv'             INTO TABLE Holds             FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 14931 rows affected (0.18 sec)
+Records: 14931  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Reservation.csv'       INTO TABLE Reservation       FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 1200000 rows affected (21.40 sec)
+Records: 1200000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Reserves.csv'          INTO TABLE Reserves          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 1559936 rows affected (15.09 sec)
+Records: 1559936  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Consumable.csv'        INTO TABLE Consumable        FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 500 rows affected (0.01 sec)
+Records: 500  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Supplier.csv'          INTO TABLE Supplier          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 50 rows affected (0.00 sec)
+Records: 50  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Supplies.csv'          INTO TABLE Supplies          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 1499 rows affected (0.02 sec)
+Records: 1499  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Stocks.csv'            INTO TABLE Stocks            FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 2000 rows affected (0.04 sec)
+Records: 2000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Consumes.csv'          INTO TABLE Consumes          FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 400000 rows affected (5.06 sec)
+Records: 400000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Maintenance.csv'       INTO TABLE Maintenance       FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 60000 rows affected (1.10 sec)
+Records: 60000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+LOAD DATA LOCAL INFILE 'data/CalibrationRecord.csv' INTO TABLE CalibrationRecord FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 40000 rows affected (0.31 sec)
+Records: 40000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+COMMIT
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET foreign_key_checks = 1
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET unique_checks      = 1
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET autocommit         = 1
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+ANALYZE TABLE Reservation, Reserves, EquipmentUnit, Consumes
+--------------
+
++-------------------------+---------+----------+----------+
+| Table                   | Op      | Msg_type | Msg_text |
++-------------------------+---------+----------+----------+
+| rlms_perf.Reservation   | analyze | status   | OK       |
+| rlms_perf.Reserves      | analyze | status   | OK       |
+| rlms_perf.EquipmentUnit | analyze | status   | OK       |
+| rlms_perf.Consumes      | analyze | status   | OK       |
++-------------------------+---------+----------+----------+
+4 rows in set (0.05 sec)
+
+--------------
+SELECT COUNT(*) AS orphan_approvers
+FROM Reservation r LEFT JOIN Person p ON p.pid = r.approverPid
+WHERE r.approverPid IS NOT NULL AND p.pid IS NULL
+--------------
+
++------------------+
+| orphan_approvers |
++------------------+
+|                0 |
++------------------+
+1 row in set (0.31 sec)
+
+--------------
+SELECT COUNT(*) AS orphan_supervisors
+FROM Employee e LEFT JOIN Employee s ON s.pid = e.supervisorPid
+WHERE e.supervisorPid IS NOT NULL AND s.pid IS NULL
+--------------
+
++--------------------+
+| orphan_supervisors |
++--------------------+
+|                  0 |
++--------------------+
+1 row in set (0.00 sec)
+
+--------------
+SELECT 'Person'      AS tbl, COUNT(*) FROM Person
+UNION ALL SELECT 'Reservation', COUNT(*) FROM Reservation
+UNION ALL SELECT 'Reserves',    COUNT(*) FROM Reserves
+UNION ALL SELECT 'Consumes',    COUNT(*) FROM Consumes
+UNION ALL SELECT 'Maintenance', COUNT(*) FROM Maintenance
+--------------
+
++-------------+----------+
+| tbl         | COUNT(*) |
++-------------+----------+
+| Person      |    30000 |
+| Reservation |  1200000 |
+| Reserves    |  1559936 |
+| Consumes    |   400000 |
+| Maintenance |    60000 |
++-------------+----------+
+5 rows in set (0.62 sec)
+
+--------------
+SHOW WARNINGS
+--------------
+
+Empty set (0.00 sec)
+
+Bye
+
+=== Task 3 cycle 1 ===
+--------------
+CREATE TABLE ReservationTest (
+    resId INT PRIMARY KEY,
+    submissionTS TIMESTAMP NOT NULL,
+    plannedStart TIMESTAMP NOT NULL,
+    plannedEnd TIMESTAMP NOT NULL,
+    purpose VARCHAR(255) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+    madeByPid INT NOT NULL,
+    projectCode VARCHAR(50) NOT NULL,
+    approverPid INT)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Reservation.csv'       INTO TABLE ReservationTest       FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 1200000 rows affected (8.70 sec)
+Records: 1200000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+ALTER TABLE ReservationTest ADD INDEX (madeByPid), ADD INDEX (projectCode),
+ADD INDEX (approverPid), ADD INDEX (status, plannedStart, plannedEnd)
+--------------
+
+Query OK, 0 rows affected (9.61 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+--------------
+TRUNCATE ReservationTest
+--------------
+
+Query OK, 0 rows affected (0.13 sec)
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Reservation.csv'       INTO TABLE ReservationTest       FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 1200000 rows affected (30.21 sec)
+Records: 1200000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+DROP TABLE ReservationTest
+--------------
+
+Query OK, 0 rows affected (0.48 sec)
+
+Bye
+
+=== Task 3 cycle 2 ===
+--------------
+CREATE TABLE ReservationTest (
+    resId INT PRIMARY KEY,
+    submissionTS TIMESTAMP NOT NULL,
+    plannedStart TIMESTAMP NOT NULL,
+    plannedEnd TIMESTAMP NOT NULL,
+    purpose VARCHAR(255) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+    madeByPid INT NOT NULL,
+    projectCode VARCHAR(50) NOT NULL,
+    approverPid INT)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Reservation.csv'       INTO TABLE ReservationTest       FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 1200000 rows affected (8.67 sec)
+Records: 1200000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+ALTER TABLE ReservationTest ADD INDEX (madeByPid), ADD INDEX (projectCode),
+ADD INDEX (approverPid), ADD INDEX (status, plannedStart, plannedEnd)
+--------------
+
+Query OK, 0 rows affected (9.89 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+--------------
+TRUNCATE ReservationTest
+--------------
+
+Query OK, 0 rows affected (0.13 sec)
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Reservation.csv'       INTO TABLE ReservationTest       FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 1200000 rows affected (30.01 sec)
+Records: 1200000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+DROP TABLE ReservationTest
+--------------
+
+Query OK, 0 rows affected (0.46 sec)
+
+Bye
+
+=== Task 3 cycle 3 ===
+--------------
+CREATE TABLE ReservationTest (
+    resId INT PRIMARY KEY,
+    submissionTS TIMESTAMP NOT NULL,
+    plannedStart TIMESTAMP NOT NULL,
+    plannedEnd TIMESTAMP NOT NULL,
+    purpose VARCHAR(255) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+    madeByPid INT NOT NULL,
+    projectCode VARCHAR(50) NOT NULL,
+    approverPid INT)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Reservation.csv'       INTO TABLE ReservationTest       FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 1200000 rows affected (8.69 sec)
+Records: 1200000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+ALTER TABLE ReservationTest ADD INDEX (madeByPid), ADD INDEX (projectCode),
+ADD INDEX (approverPid), ADD INDEX (status, plannedStart, plannedEnd)
+--------------
+
+Query OK, 0 rows affected (10.00 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+--------------
+TRUNCATE ReservationTest
+--------------
+
+Query OK, 0 rows affected (0.14 sec)
+
+--------------
+LOAD DATA LOCAL INFILE 'data/Reservation.csv'       INTO TABLE ReservationTest       FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n'
+--------------
+
+Query OK, 1200000 rows affected (28.67 sec)
+Records: 1200000  Deleted: 0  Skipped: 0  Warnings: 0
+
+--------------
+DROP TABLE ReservationTest
+--------------
+
+Query OK, 0 rows affected (0.39 sec)
+
+Bye
+
+=== Task 4 baseline sizes ===
+--------------
+SELECT NAME, ROUND(FILE_SIZE/1048576,2) AS sizeMB
+FROM information_schema.INNODB_TABLESPACES
+WHERE NAME IN ('rlms_perf/Reservation','rlms_perf/Reserves')
+--------------
+
++-----------------------+--------+
+| NAME                  | sizeMB |
++-----------------------+--------+
+| rlms_perf/Reservation | 204.00 |
+| rlms_perf/Reserves    | 108.00 |
++-----------------------+--------+
+2 rows in set (0.00 sec)
+
+Bye

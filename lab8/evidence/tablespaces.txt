@@ -1,0 +1,154 @@
+
+=== Task 19–20 file and archive evidence ===
+--------------
+SET time_zone = '+00:00'
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SHOW VARIABLES LIKE 'innodb_file_per_table'
+--------------
+
++-----------------------+-------+
+| Variable_name         | Value |
++-----------------------+-------+
+| innodb_file_per_table | ON    |
++-----------------------+-------+
+1 row in set (0.00 sec)
+
+--------------
+SELECT FILE_NAME
+FROM information_schema.FILES
+WHERE FILE_NAME LIKE '%rlms_perf%'
+ORDER BY FILE_NAME
+--------------
+
++----------------------------------------+
+| FILE_NAME                              |
++----------------------------------------+
+| ./rlms_perf/Academic.ibd               |
+| ./rlms_perf/Administrative.ibd         |
+| ./rlms_perf/Advises.ibd                |
+| ./rlms_perf/Attached.ibd               |
+| ./rlms_perf/Budget.ibd                 |
+| ./rlms_perf/CalibrationRecord.ibd      |
+| ./rlms_perf/Certification.ibd          |
+| ./rlms_perf/Consumable.ibd             |
+| ./rlms_perf/Consumes.ibd               |
+| ./rlms_perf/Employee.ibd               |
+| ./rlms_perf/EquipmentModel.ibd         |
+| ./rlms_perf/EquipmentUnit.ibd          |
+| ./rlms_perf/Faculty.ibd                |
+| ./rlms_perf/FundsLab.ibd               |
+| ./rlms_perf/FundsPrj.ibd               |
+| ./rlms_perf/Holds.ibd                  |
+| ./rlms_perf/Laboratory.ibd             |
+| ./rlms_perf/Maintenance.ibd            |
+| ./rlms_perf/Participates.ibd           |
+| ./rlms_perf/Person.ibd                 |
+| ./rlms_perf/Requires.ibd               |
+| ./rlms_perf/ResearchProject.ibd        |
+| ./rlms_perf/Reservation.ibd            |
+| ./rlms_perf/ReservationP#p#p2025q2.ibd |
+| ./rlms_perf/ReservationP#p#p2025q3.ibd |
+| ./rlms_perf/ReservationP#p#p2025q4.ibd |
+| ./rlms_perf/ReservationP#p#p2026q1.ibd |
+| ./rlms_perf/ReservationP#p#p2026q2.ibd |
+| ./rlms_perf/ReservationP#p#p2026q3.ibd |
+| ./rlms_perf/ReservationP#p#p2026q4.ibd |
+| ./rlms_perf/ReservationP#p#pmax.ibd    |
+| ./rlms_perf/Reserves.ibd               |
+| ./rlms_perf/Stocks.ibd                 |
+| ./rlms_perf/Student.ibd                |
+| ./rlms_perf/Supplier.ibd               |
+| ./rlms_perf/Supplies.ibd               |
+| ./rlms_perf/Technical.ibd              |
++----------------------------------------+
+37 rows in set (0.00 sec)
+
+--------------
+SELECT NAME, ROUND(FILE_SIZE / 1048576, 2) AS sizeMB
+FROM information_schema.INNODB_TABLESPACES
+WHERE NAME IN ('rlms_perf/Reservation', 'rlms_perf/Reserves')
+--------------
+
++-----------------------+--------+
+| NAME                  | sizeMB |
++-----------------------+--------+
+| rlms_perf/Reservation | 256.00 |
+| rlms_perf/Reserves    | 108.00 |
++-----------------------+--------+
+2 rows in set (0.00 sec)
+
+--------------
+CREATE TABLESPACE rlms_arch
+ADD DATAFILE 'rlms_arch.ibd' ENGINE = InnoDB
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+CREATE TABLE ReservationArchive2025Q1 (
+    resId INT PRIMARY KEY,
+    plannedStart DATETIME NOT NULL,
+    plannedEnd TIMESTAMP NOT NULL,
+    status VARCHAR(20) NOT NULL,
+    madeByPid INT NOT NULL
+) ENGINE = InnoDB TABLESPACE rlms_arch
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO ReservationArchive2025Q1
+SELECT resId, plannedStart, plannedEnd, status, madeByPid
+FROM Reservation
+WHERE plannedStart < '2025-04-01'
+--------------
+
+Query OK, 148001 rows affected (2.17 sec)
+Records: 148001  Duplicates: 0  Warnings: 0
+
+--------------
+SELECT COUNT(*) AS archived_rows FROM ReservationArchive2025Q1
+--------------
+
++---------------+
+| archived_rows |
++---------------+
+|        148001 |
++---------------+
+1 row in set (0.01 sec)
+
+--------------
+SELECT NAME, SPACE_TYPE
+FROM information_schema.INNODB_TABLESPACES
+WHERE NAME = 'rlms_arch'
+--------------
+
++-----------+------------+
+| NAME      | SPACE_TYPE |
++-----------+------------+
+| rlms_arch | General    |
++-----------+------------+
+1 row in set (0.00 sec)
+
+Bye
+
+=== Task 20 rejected tablespace move ===
+--------------
+ALTER TABLE ReservationP TABLESPACE rlms_arch
+--------------
+
+ERROR 1478 (HY000) at line 1: InnoDB : A partitioned table is not allowed in a shared tablespace.
+Bye
+
+=== Stop temporary server ===
+--------------
+SHUTDOWN
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+Bye

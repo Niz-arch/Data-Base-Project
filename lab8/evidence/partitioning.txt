@@ -1,0 +1,693 @@
+
+=== Task 15a incorrect primary key ===
+--------------
+CREATE TABLE ReservationP (
+    resId INT NOT NULL,
+    submissionTS TIMESTAMP NOT NULL,
+    plannedStart DATETIME NOT NULL,
+    plannedEnd TIMESTAMP NOT NULL,
+    purpose VARCHAR(255) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+    madeByPid INT NOT NULL,
+    projectCode VARCHAR(50) NOT NULL,
+    approverPid INT,
+    PRIMARY KEY (resId)
+) ENGINE=InnoDB
+PARTITION BY RANGE COLUMNS(plannedStart) (
+    PARTITION p2025q1 VALUES LESS THAN ('2025-04-01'),
+    PARTITION p2025q2 VALUES LESS THAN ('2025-07-01'),
+    PARTITION p2025q3 VALUES LESS THAN ('2025-10-01'),
+    PARTITION p2025q4 VALUES LESS THAN ('2026-01-01'),
+    PARTITION p2026q1 VALUES LESS THAN ('2026-04-01'),
+    PARTITION p2026q2 VALUES LESS THAN ('2026-07-01'),
+    PARTITION p2026q3 VALUES LESS THAN ('2026-10-01'),
+    PARTITION p2026q4 VALUES LESS THAN ('2027-01-01'),
+    PARTITION pmax    VALUES LESS THAN (MAXVALUE)
+)
+--------------
+
+ERROR 1503 (HY000) at line 1: A PRIMARY KEY must include all columns in the table's partitioning function (prefixed columns are not considered).
+Bye
+
+=== Task 15b foreign keys on a partitioned table ===
+--------------
+CREATE TABLE ReservationP (
+    resId INT NOT NULL,
+    submissionTS TIMESTAMP NOT NULL,
+    plannedStart DATETIME NOT NULL,
+    plannedEnd TIMESTAMP NOT NULL,
+    purpose VARCHAR(255) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+    madeByPid INT NOT NULL,
+    projectCode VARCHAR(50) NOT NULL,
+    approverPid INT,
+    PRIMARY KEY (resId, plannedStart),
+    FOREIGN KEY (madeByPid) REFERENCES Person(pid),
+    FOREIGN KEY (projectCode) REFERENCES ResearchProject(code),
+    FOREIGN KEY (approverPid) REFERENCES Person(pid) ON DELETE SET NULL
+) ENGINE=InnoDB
+PARTITION BY RANGE COLUMNS(plannedStart) (
+    PARTITION p2025q1 VALUES LESS THAN ('2025-04-01'),
+    PARTITION p2025q2 VALUES LESS THAN ('2025-07-01'),
+    PARTITION p2025q3 VALUES LESS THAN ('2025-10-01'),
+    PARTITION p2025q4 VALUES LESS THAN ('2026-01-01'),
+    PARTITION p2026q1 VALUES LESS THAN ('2026-04-01'),
+    PARTITION p2026q2 VALUES LESS THAN ('2026-07-01'),
+    PARTITION p2026q3 VALUES LESS THAN ('2026-10-01'),
+    PARTITION p2026q4 VALUES LESS THAN ('2027-01-01'),
+    PARTITION pmax    VALUES LESS THAN (MAXVALUE)
+)
+--------------
+
+ERROR 1506 (HY000) at line 2: Foreign keys are not yet supported in conjunction with partitioning
+Bye
+
+=== Task 15 create and fill cycle 1 ===
+--------------
+SET time_zone = '+00:00'
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET SESSION information_schema_stats_expiry = 0
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+DROP TABLE IF EXISTS ReservationP
+--------------
+
+Query OK, 0 rows affected, 1 warning (0.00 sec)
+
+--------------
+CREATE TABLE ReservationP (
+    resId INT NOT NULL,
+    submissionTS TIMESTAMP NOT NULL,
+    plannedStart DATETIME NOT NULL,
+    plannedEnd TIMESTAMP NOT NULL,
+    purpose VARCHAR(255) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+    madeByPid INT NOT NULL,
+    projectCode VARCHAR(50) NOT NULL,
+    approverPid INT,
+    PRIMARY KEY (resId, plannedStart)
+) ENGINE=InnoDB
+PARTITION BY RANGE COLUMNS(plannedStart) (
+    PARTITION p2025q1 VALUES LESS THAN ('2025-04-01'),
+    PARTITION p2025q2 VALUES LESS THAN ('2025-07-01'),
+    PARTITION p2025q3 VALUES LESS THAN ('2025-10-01'),
+    PARTITION p2025q4 VALUES LESS THAN ('2026-01-01'),
+    PARTITION p2026q1 VALUES LESS THAN ('2026-04-01'),
+    PARTITION p2026q2 VALUES LESS THAN ('2026-07-01'),
+    PARTITION p2026q3 VALUES LESS THAN ('2026-10-01'),
+    PARTITION p2026q4 VALUES LESS THAN ('2027-01-01'),
+    PARTITION pmax    VALUES LESS THAN (MAXVALUE)
+)
+--------------
+
+Query OK, 0 rows affected (0.02 sec)
+
+--------------
+INSERT INTO ReservationP
+SELECT * FROM Reservation
+--------------
+
+Query OK, 1200000 rows affected (10.63 sec)
+Records: 1200000  Duplicates: 0  Warnings: 0
+
+Bye
+
+=== Task 15 create and fill cycle 2 ===
+--------------
+SET time_zone = '+00:00'
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET SESSION information_schema_stats_expiry = 0
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+DROP TABLE IF EXISTS ReservationP
+--------------
+
+Query OK, 0 rows affected (0.13 sec)
+
+--------------
+CREATE TABLE ReservationP (
+    resId INT NOT NULL,
+    submissionTS TIMESTAMP NOT NULL,
+    plannedStart DATETIME NOT NULL,
+    plannedEnd TIMESTAMP NOT NULL,
+    purpose VARCHAR(255) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+    madeByPid INT NOT NULL,
+    projectCode VARCHAR(50) NOT NULL,
+    approverPid INT,
+    PRIMARY KEY (resId, plannedStart)
+) ENGINE=InnoDB
+PARTITION BY RANGE COLUMNS(plannedStart) (
+    PARTITION p2025q1 VALUES LESS THAN ('2025-04-01'),
+    PARTITION p2025q2 VALUES LESS THAN ('2025-07-01'),
+    PARTITION p2025q3 VALUES LESS THAN ('2025-10-01'),
+    PARTITION p2025q4 VALUES LESS THAN ('2026-01-01'),
+    PARTITION p2026q1 VALUES LESS THAN ('2026-04-01'),
+    PARTITION p2026q2 VALUES LESS THAN ('2026-07-01'),
+    PARTITION p2026q3 VALUES LESS THAN ('2026-10-01'),
+    PARTITION p2026q4 VALUES LESS THAN ('2027-01-01'),
+    PARTITION pmax    VALUES LESS THAN (MAXVALUE)
+)
+--------------
+
+Query OK, 0 rows affected (0.02 sec)
+
+--------------
+INSERT INTO ReservationP
+SELECT * FROM Reservation
+--------------
+
+Query OK, 1200000 rows affected (10.48 sec)
+Records: 1200000  Duplicates: 0  Warnings: 0
+
+Bye
+
+=== Task 15 create and fill cycle 3 ===
+--------------
+SET time_zone = '+00:00'
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET SESSION information_schema_stats_expiry = 0
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+DROP TABLE IF EXISTS ReservationP
+--------------
+
+Query OK, 0 rows affected (0.13 sec)
+
+--------------
+CREATE TABLE ReservationP (
+    resId INT NOT NULL,
+    submissionTS TIMESTAMP NOT NULL,
+    plannedStart DATETIME NOT NULL,
+    plannedEnd TIMESTAMP NOT NULL,
+    purpose VARCHAR(255) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+    madeByPid INT NOT NULL,
+    projectCode VARCHAR(50) NOT NULL,
+    approverPid INT,
+    PRIMARY KEY (resId, plannedStart)
+) ENGINE=InnoDB
+PARTITION BY RANGE COLUMNS(plannedStart) (
+    PARTITION p2025q1 VALUES LESS THAN ('2025-04-01'),
+    PARTITION p2025q2 VALUES LESS THAN ('2025-07-01'),
+    PARTITION p2025q3 VALUES LESS THAN ('2025-10-01'),
+    PARTITION p2025q4 VALUES LESS THAN ('2026-01-01'),
+    PARTITION p2026q1 VALUES LESS THAN ('2026-04-01'),
+    PARTITION p2026q2 VALUES LESS THAN ('2026-07-01'),
+    PARTITION p2026q3 VALUES LESS THAN ('2026-10-01'),
+    PARTITION p2026q4 VALUES LESS THAN ('2027-01-01'),
+    PARTITION pmax    VALUES LESS THAN (MAXVALUE)
+)
+--------------
+
+Query OK, 0 rows affected (0.02 sec)
+
+--------------
+INSERT INTO ReservationP
+SELECT * FROM Reservation
+--------------
+
+Query OK, 1200000 rows affected (10.09 sec)
+Records: 1200000  Duplicates: 0  Warnings: 0
+
+Bye
+
+=== Task 16 baseline plan ===
+--------------
+EXPLAIN SELECT COUNT(*)
+FROM Reservation IGNORE INDEX (ix_cover)
+WHERE plannedStart >= '2026-07-01' AND plannedStart < '2026-10-01'
+--------------
+
++----+-------------+-------------+------------+------+---------------+------+---------+------+---------+----------+-------------+
+| id | select_type | table       | partitions | type | possible_keys | key  | key_len | ref  | rows    | filtered | Extra       |
++----+-------------+-------------+------------+------+---------------+------+---------+------+---------+----------+-------------+
+|  1 | SIMPLE      | Reservation | NULL       | ALL  | NULL          | NULL | NULL    | NULL | 1193959 |    11.11 | Using where |
++----+-------------+-------------+------------+------+---------------+------+---------+------+---------+----------+-------------+
+1 row in set, 1 warning (0.00 sec)
+
+Bye
+
+=== Task 16 baseline ===
+--------------
+SELECT COUNT(*)
+FROM Reservation IGNORE INDEX (ix_cover)
+WHERE plannedStart >= '2026-07-01' AND plannedStart < '2026-10-01'
+--------------
+
++----------+
+| COUNT(*) |
++----------+
+|   151420 |
++----------+
+1 row in set (0.40 sec)
+
+--------------
+SELECT COUNT(*)
+FROM Reservation IGNORE INDEX (ix_cover)
+WHERE plannedStart >= '2026-07-01' AND plannedStart < '2026-10-01'
+--------------
+
++----------+
+| COUNT(*) |
++----------+
+|   151420 |
++----------+
+1 row in set (0.40 sec)
+
+--------------
+SELECT COUNT(*)
+FROM Reservation IGNORE INDEX (ix_cover)
+WHERE plannedStart >= '2026-07-01' AND plannedStart < '2026-10-01'
+--------------
+
++----------+
+| COUNT(*) |
++----------+
+|   151420 |
++----------+
+1 row in set (0.41 sec)
+
+Bye
+
+=== Task 16 pruned plan ===
+--------------
+EXPLAIN SELECT COUNT(*)
+FROM ReservationP
+WHERE plannedStart >= '2026-07-01' AND plannedStart < '2026-10-01'
+--------------
+
++----+-------------+--------------+------------+-------+---------------+---------+---------+------+--------+----------+--------------------------+
+| id | select_type | table        | partitions | type  | possible_keys | key     | key_len | ref  | rows   | filtered | Extra                    |
++----+-------------+--------------+------------+-------+---------------+---------+---------+------+--------+----------+--------------------------+
+|  1 | SIMPLE      | ReservationP | p2026q3    | index | PRIMARY       | PRIMARY | 9       | NULL | 151420 |    11.11 | Using where; Using index |
++----+-------------+--------------+------------+-------+---------------+---------+---------+------+--------+----------+--------------------------+
+1 row in set, 1 warning (0.00 sec)
+
+Bye
+
+=== Task 16 pruned ===
+--------------
+SELECT COUNT(*)
+FROM ReservationP
+WHERE plannedStart >= '2026-07-01' AND plannedStart < '2026-10-01'
+--------------
+
++----------+
+| COUNT(*) |
++----------+
+|   151420 |
++----------+
+1 row in set (0.06 sec)
+
+--------------
+SELECT COUNT(*)
+FROM ReservationP
+WHERE plannedStart >= '2026-07-01' AND plannedStart < '2026-10-01'
+--------------
+
++----------+
+| COUNT(*) |
++----------+
+|   151420 |
++----------+
+1 row in set (0.05 sec)
+
+--------------
+SELECT COUNT(*)
+FROM ReservationP
+WHERE plannedStart >= '2026-07-01' AND plannedStart < '2026-10-01'
+--------------
+
++----------+
+| COUNT(*) |
++----------+
+|   151420 |
++----------+
+1 row in set (0.06 sec)
+
+Bye
+
+=== Task 16 function plan ===
+--------------
+EXPLAIN SELECT COUNT(*)
+FROM ReservationP
+WHERE MONTH(plannedStart) = 9
+--------------
+
++----+-------------+--------------+----------------------------------------------------------------------+-------+---------------+---------+---------+------+---------+----------+--------------------------+
+| id | select_type | table        | partitions                                                           | type  | possible_keys | key     | key_len | ref  | rows    | filtered | Extra                    |
++----+-------------+--------------+----------------------------------------------------------------------+-------+---------------+---------+---------+------+---------+----------+--------------------------+
+|  1 | SIMPLE      | ReservationP | p2025q1,p2025q2,p2025q3,p2025q4,p2026q1,p2026q2,p2026q3,p2026q4,pmax | index | NULL          | PRIMARY | 9       | NULL | 1199478 |   100.00 | Using where; Using index |
++----+-------------+--------------+----------------------------------------------------------------------+-------+---------------+---------+---------+------+---------+----------+--------------------------+
+1 row in set, 1 warning (0.00 sec)
+
+Bye
+
+=== Task 16 function ===
+--------------
+SELECT COUNT(*)
+FROM ReservationP
+WHERE MONTH(plannedStart) = 9
+--------------
+
++----------+
+| COUNT(*) |
++----------+
+|    98772 |
++----------+
+1 row in set (0.38 sec)
+
+--------------
+SELECT COUNT(*)
+FROM ReservationP
+WHERE MONTH(plannedStart) = 9
+--------------
+
++----------+
+| COUNT(*) |
++----------+
+|    98772 |
++----------+
+1 row in set (0.36 sec)
+
+--------------
+SELECT COUNT(*)
+FROM ReservationP
+WHERE MONTH(plannedStart) = 9
+--------------
+
++----------+
+| COUNT(*) |
++----------+
+|    98772 |
++----------+
+1 row in set (0.38 sec)
+
+Bye
+
+=== Task 17 partition statistics ===
+--------------
+SELECT PARTITION_NAME,
+       TABLE_ROWS
+FROM information_schema.PARTITIONS
+WHERE TABLE_SCHEMA = 'rlms_perf'
+  AND TABLE_NAME = 'ReservationP'
+--------------
+
++----------------+------------+
+| PARTITION_NAME | TABLE_ROWS |
++----------------+------------+
+| p2025q1        |     148001 |
+| p2025q2        |     149994 |
+| p2025q3        |     150294 |
+| p2025q4        |     151191 |
+| p2026q1        |     148209 |
+| p2026q2        |     149499 |
+| p2026q3        |     151420 |
+| p2026q4        |     150870 |
+| pmax           |          0 |
++----------------+------------+
+9 rows in set (0.01 sec)
+
+Bye
+
+=== Task 17 partition statistics ===
+--------------
+ANALYZE TABLE ReservationP
+--------------
+
++------------------------+---------+----------+----------+
+| Table                  | Op      | Msg_type | Msg_text |
++------------------------+---------+----------+----------+
+| rlms_perf.ReservationP | analyze | status   | OK       |
++------------------------+---------+----------+----------+
+1 row in set (0.01 sec)
+
+Bye
+
+=== Task 17 partition statistics ===
+--------------
+SELECT PARTITION_NAME,
+       TABLE_ROWS
+FROM information_schema.PARTITIONS
+WHERE TABLE_SCHEMA = 'rlms_perf'
+  AND TABLE_NAME = 'ReservationP'
+--------------
+
++----------------+------------+
+| PARTITION_NAME | TABLE_ROWS |
++----------------+------------+
+| p2025q1        |     147401 |
+| p2025q2        |     149372 |
+| p2025q3        |     150250 |
+| p2025q4        |     150630 |
+| p2026q1        |     147785 |
+| p2026q2        |     148803 |
+| p2026q3        |     150582 |
+| p2026q4        |     150265 |
+| pmax           |          0 |
++----------------+------------+
+9 rows in set (0.01 sec)
+
+Bye
+
+=== Task 18 DELETE plan ===
+--------------
+EXPLAIN DELETE FROM ReservationP
+WHERE plannedStart < '2025-04-01'
+--------------
+
++----+-------------+--------------+------------+------+---------------+------+---------+------+--------+----------+-------------+
+| id | select_type | table        | partitions | type | possible_keys | key  | key_len | ref  | rows   | filtered | Extra       |
++----+-------------+--------------+------------+------+---------------+------+---------+------+--------+----------+-------------+
+|  1 | DELETE      | ReservationP | p2025q1    | ALL  | NULL          | NULL | NULL    | NULL | 147401 |   100.00 | Using where |
++----+-------------+--------------+------------+------+---------------+------+---------+------+--------+----------+-------------+
+1 row in set, 1 warning (0.00 sec)
+
+Bye
+
+=== Task 18 delete and restore cycle 1 ===
+--------------
+DELETE FROM ReservationP
+WHERE plannedStart < '2025-04-01'
+--------------
+
+Query OK, 148001 rows affected (0.54 sec)
+
+--------------
+INSERT INTO ReservationP
+SELECT * FROM Reservation
+WHERE plannedStart < '2025-04-01'
+--------------
+
+Query OK, 148001 rows affected (3.86 sec)
+Records: 148001  Duplicates: 0  Warnings: 0
+
+Bye
+
+=== Task 18 delete and restore cycle 2 ===
+--------------
+DELETE FROM ReservationP
+WHERE plannedStart < '2025-04-01'
+--------------
+
+Query OK, 148001 rows affected (0.56 sec)
+
+--------------
+INSERT INTO ReservationP
+SELECT * FROM Reservation
+WHERE plannedStart < '2025-04-01'
+--------------
+
+Query OK, 148001 rows affected (3.69 sec)
+Records: 148001  Duplicates: 0  Warnings: 0
+
+Bye
+
+=== Task 18 delete and restore cycle 3 ===
+--------------
+DELETE FROM ReservationP
+WHERE plannedStart < '2025-04-01'
+--------------
+
+Query OK, 148001 rows affected (0.54 sec)
+
+--------------
+INSERT INTO ReservationP
+SELECT * FROM Reservation
+WHERE plannedStart < '2025-04-01'
+--------------
+
+Query OK, 148001 rows affected (3.79 sec)
+Records: 148001  Duplicates: 0  Warnings: 0
+
+Bye
+
+=== Task 18 drop cycle 1 ===
+--------------
+ALTER TABLE ReservationP
+DROP PARTITION p2025q1
+--------------
+
+Query OK, 0 rows affected (0.11 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+Bye
+
+=== Task 18 reset partition layout ===
+--------------
+SET time_zone = '+00:00'
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET SESSION information_schema_stats_expiry = 0
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+DROP TABLE IF EXISTS ReservationP
+--------------
+
+Query OK, 0 rows affected (0.03 sec)
+
+--------------
+CREATE TABLE ReservationP (
+    resId INT NOT NULL,
+    submissionTS TIMESTAMP NOT NULL,
+    plannedStart DATETIME NOT NULL,
+    plannedEnd TIMESTAMP NOT NULL,
+    purpose VARCHAR(255) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+    madeByPid INT NOT NULL,
+    projectCode VARCHAR(50) NOT NULL,
+    approverPid INT,
+    PRIMARY KEY (resId, plannedStart)
+) ENGINE=InnoDB
+PARTITION BY RANGE COLUMNS(plannedStart) (
+    PARTITION p2025q1 VALUES LESS THAN ('2025-04-01'),
+    PARTITION p2025q2 VALUES LESS THAN ('2025-07-01'),
+    PARTITION p2025q3 VALUES LESS THAN ('2025-10-01'),
+    PARTITION p2025q4 VALUES LESS THAN ('2026-01-01'),
+    PARTITION p2026q1 VALUES LESS THAN ('2026-04-01'),
+    PARTITION p2026q2 VALUES LESS THAN ('2026-07-01'),
+    PARTITION p2026q3 VALUES LESS THAN ('2026-10-01'),
+    PARTITION p2026q4 VALUES LESS THAN ('2027-01-01'),
+    PARTITION pmax    VALUES LESS THAN (MAXVALUE)
+)
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+INSERT INTO ReservationP
+SELECT * FROM Reservation
+--------------
+
+Query OK, 1200000 rows affected (9.80 sec)
+Records: 1200000  Duplicates: 0  Warnings: 0
+
+Bye
+
+=== Task 18 drop cycle 2 ===
+--------------
+ALTER TABLE ReservationP
+DROP PARTITION p2025q1
+--------------
+
+Query OK, 0 rows affected (0.12 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+Bye
+
+=== Task 18 reset partition layout ===
+--------------
+SET time_zone = '+00:00'
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET SESSION information_schema_stats_expiry = 0
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+DROP TABLE IF EXISTS ReservationP
+--------------
+
+Query OK, 0 rows affected (0.03 sec)
+
+--------------
+CREATE TABLE ReservationP (
+    resId INT NOT NULL,
+    submissionTS TIMESTAMP NOT NULL,
+    plannedStart DATETIME NOT NULL,
+    plannedEnd TIMESTAMP NOT NULL,
+    purpose VARCHAR(255) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+    madeByPid INT NOT NULL,
+    projectCode VARCHAR(50) NOT NULL,
+    approverPid INT,
+    PRIMARY KEY (resId, plannedStart)
+) ENGINE=InnoDB
+PARTITION BY RANGE COLUMNS(plannedStart) (
+    PARTITION p2025q1 VALUES LESS THAN ('2025-04-01'),
+    PARTITION p2025q2 VALUES LESS THAN ('2025-07-01'),
+    PARTITION p2025q3 VALUES LESS THAN ('2025-10-01'),
+    PARTITION p2025q4 VALUES LESS THAN ('2026-01-01'),
+    PARTITION p2026q1 VALUES LESS THAN ('2026-04-01'),
+    PARTITION p2026q2 VALUES LESS THAN ('2026-07-01'),
+    PARTITION p2026q3 VALUES LESS THAN ('2026-10-01'),
+    PARTITION p2026q4 VALUES LESS THAN ('2027-01-01'),
+    PARTITION pmax    VALUES LESS THAN (MAXVALUE)
+)
+--------------
+
+Query OK, 0 rows affected (0.02 sec)
+
+--------------
+INSERT INTO ReservationP
+SELECT * FROM Reservation
+--------------
+
+Query OK, 1200000 rows affected (9.93 sec)
+Records: 1200000  Duplicates: 0  Warnings: 0
+
+Bye
+
+=== Task 18 drop cycle 3 ===
+--------------
+ALTER TABLE ReservationP
+DROP PARTITION p2025q1
+--------------
+
+Query OK, 0 rows affected (0.10 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+Bye
