@@ -1,0 +1,168 @@
+MariaDB [(none)]> USE university;
+Reading table information for completion of table and column names
+You can turn off this feature to get a quicker startup with -A
+
+Database changed
+MariaDB [university]> SELECT VERSION() AS server_version;
++-------------------------+
+| server_version          |
++-------------------------+
+| 13.1.2-MariaDB-embedded |
++-------------------------+
+1 row in set (0.000 sec)
+
+MariaDB [university]> SELECT @@autocommit, @@transaction_isolation;
++--------------+-------------------------+
+| @@autocommit | @@transaction_isolation |
++--------------+-------------------------+
+|            1 | REPEATABLE-READ         |
++--------------+-------------------------+
+1 row in set (0.000 sec)
+
+MariaDB [university]> SELECT resId FROM Reservation WHERE resId = 9;
+Empty set (0.000 sec)
+
+MariaDB [university]> 
+MariaDB [university]> START TRANSACTION;
+Query OK, 0 rows affected (0.000 sec)
+
+MariaDB [university]> INSERT INTO Reservation
+    ->     (resId, submissionTS, plannedStart, plannedEnd, purpose, status,
+    ->      madeByPid, projectCode, approverPid)
+    -> VALUES
+    ->     (9, CURRENT_TIMESTAMP, '2026-12-15 09:00:00', '2026-12-17 18:00:00',
+    ->      'Benchmark runs', 'Pending', 2, 'P1', NULL);
+Query OK, 1 row affected (0.000 sec)
+
+MariaDB [university]> 
+MariaDB [university]> INSERT INTO Reserves (resId, serialNo) VALUES (9, 'U3');
+Query OK, 1 row affected (0.001 sec)
+
+MariaDB [university]> INSERT INTO Reserves (resId, serialNo) VALUES (9, 'U99');
+ERROR 1452 (23000): Cannot add or update a child row: a foreign key constraint fails (`university`.`Reserves`, CONSTRAINT `2` FOREIGN KEY (`serialNo`) REFERENCES `EquipmentUnit` (`serialNo`))
+MariaDB [university]> 
+MariaDB [university]> SELECT COUNT(*) FROM Reservation WHERE resId = 9;
++----------+
+| COUNT(*) |
++----------+
+|        1 |
++----------+
+1 row in set (0.000 sec)
+
+MariaDB [university]> SELECT COUNT(*) FROM Reserves WHERE resId = 9;
++----------+
+| COUNT(*) |
++----------+
+|        1 |
++----------+
+1 row in set (0.000 sec)
+
+MariaDB [university]> 
+MariaDB [university]> ROLLBACK;
+Query OK, 0 rows affected (0.000 sec)
+
+MariaDB [university]> SELECT COUNT(*) FROM Reservation WHERE resId = 9;
++----------+
+| COUNT(*) |
++----------+
+|        0 |
++----------+
+1 row in set (0.000 sec)
+
+MariaDB [university]> SELECT COUNT(*) FROM Reserves WHERE resId = 9;
++----------+
+| COUNT(*) |
++----------+
+|        0 |
++----------+
+1 row in set (0.000 sec)
+
+MariaDB [university]> 
+MariaDB [university]> START TRANSACTION;
+Query OK, 0 rows affected (0.000 sec)
+
+MariaDB [university]> INSERT INTO Reservation
+    ->     (resId, submissionTS, plannedStart, plannedEnd, purpose, status,
+    ->      madeByPid, projectCode, approverPid)
+    -> VALUES
+    ->     (9, CURRENT_TIMESTAMP, '2026-12-15 09:00:00', '2026-12-17 18:00:00',
+    ->      'Benchmark runs', 'Pending', 2, 'P1', NULL);
+Query OK, 1 row affected (0.000 sec)
+
+MariaDB [university]> 
+MariaDB [university]> INSERT INTO Reserves (resId, serialNo) VALUES (9, 'U3');
+Query OK, 1 row affected (0.000 sec)
+
+MariaDB [university]> INSERT INTO Reserves (resId, serialNo) VALUES (9, 'U7');
+Query OK, 1 row affected (0.000 sec)
+
+MariaDB [university]> 
+MariaDB [university]> COMMIT;
+Query OK, 0 rows affected (0.000 sec)
+
+MariaDB [university]> SELECT * FROM Reservation WHERE resId = 9;
++-------+---------------------+---------------------+---------------------+----------------+---------+-----------+-------------+-------------+
+| resId | submissionTS        | plannedStart        | plannedEnd          | purpose        | status  | madeByPid | projectCode | approverPid |
++-------+---------------------+---------------------+---------------------+----------------+---------+-----------+-------------+-------------+
+|     9 | 2026-12-18 21:14:45 | 2026-12-15 09:00:00 | 2026-12-17 18:00:00 | Benchmark runs | Pending |         2 | P1          |        NULL |
++-------+---------------------+---------------------+---------------------+----------------+---------+-----------+-------------+-------------+
+1 row in set (0.000 sec)
+
+MariaDB [university]> SELECT * FROM Reserves WHERE resId = 9 ORDER BY serialNo;
++-------+----------+
+| resId | serialNo |
++-------+----------+
+|     9 | U3       |
+|     9 | U7       |
++-------+----------+
+2 rows in set (0.000 sec)
+
+MariaDB [university]> 
+MariaDB [university]> SELECT quantityOnHand FROM Stocks WHERE labId = 1 AND consId = 1;
++----------------+
+| quantityOnHand |
++----------------+
+|          75.00 |
++----------------+
+1 row in set (0.000 sec)
+
+MariaDB [university]> 
+MariaDB [university]> START TRANSACTION;
+Query OK, 0 rows affected (0.000 sec)
+
+MariaDB [university]> INSERT INTO Consumes (resId, labId, consId, quantityUsed)
+    -> VALUES (6, 1, 1, 5.00);
+Query OK, 1 row affected (0.000 sec)
+
+MariaDB [university]> 
+MariaDB [university]> SELECT quantityOnHand FROM Stocks WHERE labId = 1 AND consId = 1;
++----------------+
+| quantityOnHand |
++----------------+
+|          70.00 |
++----------------+
+1 row in set (0.000 sec)
+
+MariaDB [university]> 
+MariaDB [university]> ROLLBACK;
+Query OK, 0 rows affected (0.000 sec)
+
+MariaDB [university]> SELECT quantityOnHand FROM Stocks WHERE labId = 1 AND consId = 1;
++----------------+
+| quantityOnHand |
++----------------+
+|          75.00 |
++----------------+
+1 row in set (0.000 sec)
+
+MariaDB [university]> SELECT COUNT(*) FROM Consumes
+    -> WHERE resId = 6 AND labId = 1 AND consId = 1;
++----------+
+| COUNT(*) |
++----------+
+|        0 |
++----------+
+1 row in set (0.000 sec)
+
+MariaDB [university]> 
+MariaDB [university]> notee

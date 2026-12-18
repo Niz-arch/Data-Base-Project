@@ -1,0 +1,43 @@
+MariaDB embedded client API, Session A
+
+SELECT CONNECTION_ID(), @@autocommit, @@transaction_isolation, VERSION();
+1	1	REPEATABLE-READ	13.1.2-MariaDB-embedded
+1 row(s)
+
+START TRANSACTION;
+OK, 0 row(s) affected
+
+UPDATE Stocks SET quantityOnHand = quantityOnHand - 5 WHERE labId = 1 AND consId = 1;
+OK, 1 row(s) affected
+
+SELECT quantityOnHand FROM Stocks WHERE labId = 1 AND consId = 1;
+70.00
+1 row(s)
+
+COMMIT;
+OK, 0 row(s) affected
+
+UPDATE Stocks SET quantityOnHand = quantityOnHand + 5 WHERE labId = 1 AND consId = 1;
+OK, 1 row(s) affected
+
+SELECT quantityOnHand FROM Stocks WHERE labId = 1 AND consId = 1;
+75.00
+1 row(s)
+
+START TRANSACTION;
+OK, 0 row(s) affected
+
+SELECT resId, status FROM Reservation WHERE resId = 9 FOR UPDATE;
+9	Pending
+1 row(s)
+InnoDB lock wait observed: Session B (2) waiting on Session A (1)
+
+UPDATE Reservation SET status = 'Approved', approverPid = 3 WHERE resId = 9;
+OK, 1 row(s) affected
+
+COMMIT;
+OK, 0 row(s) affected
+
+SELECT resId, status, approverPid FROM Reservation WHERE resId = 9;
+9	Approved	3
+1 row(s)

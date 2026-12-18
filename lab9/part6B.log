@@ -1,0 +1,14 @@
+MariaDB embedded client API, Session B
+
+SELECT CONNECTION_ID(), VERSION();
+2	13.1.2-MariaDB-embedded
+1 row(s)
+
+START TRANSACTION;
+OK, 0 row(s) affected
+
+UPDATE Stocks SET quantityOnHand = quantityOnHand - 1 WHERE labId = 1 AND consId = 2;
+OK, 1 row(s) affected
+
+UPDATE Stocks SET quantityOnHand = quantityOnHand - 1 WHERE labId = 1 AND consId = 1;
+ERROR 1213 (40001): Deadlock found when trying to get lock; try restarting transaction

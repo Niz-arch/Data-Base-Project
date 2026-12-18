@@ -1,0 +1,171 @@
+MariaDB embedded client API, Session A
+
+SELECT CONNECTION_ID(), VERSION();
+1	13.1.2-MariaDB-embedded
+1 row(s)
+
+SELECT labId, consId, quantityOnHand FROM Stocks WHERE labId = 1 AND consId IN (1, 2) ORDER BY consId;
+1	1	75.00
+1	2	12.00
+2 row(s)
+
+START TRANSACTION;
+OK, 0 row(s) affected
+
+UPDATE Stocks SET quantityOnHand = quantityOnHand - 1 WHERE labId = 1 AND consId = 1;
+OK, 1 row(s) affected
+
+UPDATE Stocks SET quantityOnHand = quantityOnHand - 1 WHERE labId = 1 AND consId = 2;
+InnoDB lock wait observed: Session A (1) waiting on Session B (2)
+OK, 1 row(s) affected
+
+SHOW ENGINE INNODB STATUS;
+InnoDB		
+=====================================
+2026-12-18 22:07:06 0x7f09934b1780 INNODB MONITOR OUTPUT
+=====================================
+Per second averages calculated from the last 0 seconds
+-----------------
+BACKGROUND THREAD
+-----------------
+srv_master_thread loops: 0 srv_active, 1 srv_idle
+srv_master_thread log flush and writes: 1
+----------
+SEMAPHORES
+----------
+------------------------
+LATEST DETECTED DEADLOCK
+------------------------
+2026-12-18 22:07:06 0x7f09934b1780
+*** (1) TRANSACTION:
+TRANSACTION 556, ACTIVE 0 sec starting index read
+mysql tables in use 1, locked 1
+LOCK WAIT 3 lock struct(s), heap size 1120, 2 row lock(s), undo log entries 1
+MariaDB thread id 2, OS thread handle 139679102605184, query id 10 localhost root Updating
+UPDATE Stocks SET quantityOnHand = quantityOnHand - 1 WHERE labId = 1 AND consId = 1
+*** WAITING FOR THIS LOCK TO BE GRANTED:
+RECORD LOCKS space id 51 page no 3 n bits 320 index PRIMARY of table `university`.`Stocks` trx id 556 lock_mode X locks rec but not gap waiting
+Record lock, heap no 2 PHYSICAL RECORD: n_fields 9; compact format; info bits 0
+ 0: len 4; hex 80000001; asc     ;;
+ 1: len 4; hex 80000001; asc     ;;
+ 2: len 6; hex 00000000022b; asc      +;;
+ 3: len 7; hex 020000002d0110; asc     -  ;;
+ 4: len 6; hex 800000004a00; asc     J ;;
+ 5: len 3; hex 8fd55b; asc   [;;
+ 6: SQL NULL;
+ 7: len 4; hex 80000006; asc     ;;
+ 8: len 3; hex 8fd42f; asc   /;;
+
+*** CONFLICTING WITH:
+RECORD LOCKS space id 51 page no 3 n bits 320 index PRIMARY of table `university`.`Stocks` trx id 555 lock_mode X locks rec but not gap
+Record lock, heap no 2 PHYSICAL RECORD: n_fields 9; compact format; info bits 0
+ 0: len 4; hex 80000001; asc     ;;
+ 1: len 4; hex 80000001; asc     ;;
+ 2: len 6; hex 00000000022b; asc      +;;
+ 3: len 7; hex 020000002d0110; asc     -  ;;
+ 4: len 6; hex 800000004a00; asc     J ;;
+ 5: len 3; hex 8fd55b; asc   [;;
+ 6: SQL NULL;
+ 7: len 4; hex 80000006; asc     ;;
+ 8: len 3; hex 8fd42f; asc   /;;
+
+
+*** (2) TRANSACTION:
+TRANSACTION 555, ACTIVE 0 sec starting index read
+mysql tables in use 1, locked 1
+LOCK WAIT 3 lock struct(s), heap size 1120, 2 row lock(s), undo log entries 1
+MariaDB thread id 1, OS thread handle 130881796695744, query id 8 localhost root Updating
+UPDATE Stocks SET quantityOnHand = quantityOnHand - 1 WHERE labId = 1 AND consId = 2
+*** WAITING FOR THIS LOCK TO BE GRANTED:
+RECORD LOCKS space id 51 page no 3 n bits 320 index PRIMARY of table `university`.`Stocks` trx id 555 lock_mode X locks rec but not gap waiting
+Record lock, heap no 3 PHYSICAL RECORD: n_fields 9; compact format; info bits 0
+ 0: len 4; hex 80000001; asc     ;;
+ 1: len 4; hex 80000002; asc     ;;
+ 2: len 6; hex 00000000022c; asc      ,;;
+ 3: len 7; hex 030000002e0110; asc     .  ;;
+ 4: len 6; hex 800000000b00; asc       ;;
+ 5: len 3; hex 8fd50b; asc    ;;
+ 6: len 16; hex 726f6f6d2074656d7065726174757265; asc room temperature;;
+ 7: len 4; hex 80000007; asc     ;;
+ 8: len 3; hex 8fd481; asc    ;;
+
+*** CONFLICTING WITH:
+RECORD LOCKS space id 51 page no 3 n bits 320 index PRIMARY of table `university`.`Stocks` trx id 556 lock_mode X locks rec but not gap
+Record lock, heap no 3 PHYSICAL RECORD: n_fields 9; compact format; info bits 0
+ 0: len 4; hex 80000001; asc     ;;
+ 1: len 4; hex 80000002; asc     ;;
+ 2: len 6; hex 00000000022c; asc      ,;;
+ 3: len 7; hex 030000002e0110; asc     .  ;;
+ 4: len 6; hex 800000000b00; asc       ;;
+ 5: len 3; hex 8fd50b; asc    ;;
+ 6: len 16; hex 726f6f6d2074656d7065726174757265; asc room temperature;;
+ 7: len 4; hex 80000007; asc     ;;
+ 8: len 3; hex 8fd481; asc    ;;
+
+*** WE ROLL BACK TRANSACTION (1)
+------------
+TRANSACTIONS
+------------
+Trx id counter 558
+Purge done for trx's n:o < 553 undo n:o < 0 state: running but idle
+History list length 0
+LIST OF TRANSACTIONS FOR EACH SESSION:
+---TRANSACTION (0x7f09851c2680), not started
+0 lock struct(s), heap size 1120, 0 row lock(s)
+---TRANSACTION 555, ACTIVE 0 sec
+3 lock struct(s), heap size 1120, 2 row lock(s), undo log entries 2
+MariaDB thread id 1, OS thread handle 139679102605184, query id 11 localhost root 
+SHOW ENGINE INNODB STATUS
+--------
+FILE I/O
+--------
+Pending flushes (fsync): 0
+366 OS file reads, 0 OS file writes, 1 OS fsyncs
+0.00 reads/s, 14503 avg bytes/read, 0.00 writes/s, 0.00 fsyncs/s
+---
+LOG
+---
+Log sequence number 763044
+Log flushed up to   762975
+Pages flushed up to 762202
+Last checkpoint at  762122
+----------------------
+BUFFER POOL AND MEMORY
+----------------------
+Total large memory allocated 167772160
+Dictionary memory allocated 859128
+Buffer pool size   8112
+Free buffers       7659
+Database pages     453
+Old database pages 0
+Modified db pages  12
+Percent of dirty pages(LRU & free pages): 0.148
+Max dirty pages percent: 90.000
+Pending reads 0
+Pending writes: LRU 0, flush list 0
+Pages made young 0, not young 0
+0.00 youngs/s, 0.00 non-youngs/s
+Pages read 322, created 131, written 0
+322000.00 reads/s, 131000.00 creates/s, 0.00 writes/s
+Buffer pool hit rate 0 / 1000, young-making rate 0 / 1000 not 0 / 1000
+Pages read ahead 0.00/s, evicted without access 0.00/s, Random read ahead 0.00/s
+LRU len: 453, unzip_LRU len: 0
+I/O sum[150]:cur[1], unzip sum[0]:cur[0]
+--------------
+ROW OPERATIONS
+--------------
+0 read views open inside InnoDB
+state: sleeping
+----------------------------
+END OF INNODB MONITOR OUTPUT
+============================
+
+1 row(s)
+
+ROLLBACK;
+OK, 0 row(s) affected
+
+SELECT labId, consId, quantityOnHand FROM Stocks WHERE labId = 1 AND consId IN (1, 2) ORDER BY consId;
+1	1	75.00
+1	2	12.00
+2 row(s)
